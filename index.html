@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-page-node-id="QQ30uQOseUsJancxSBsnTK">
+<head data-page-node-id="TvPTXCxScjHkbj1nfto2pe">
+<meta charset="UTF-8" data-page-node-id="sSSPzs5eHBHKHXzNtCFboA">
+<meta name="viewport" content="width=device-width, initial-scale=1.0" data-page-node-id="AZCjP2ZPY5yJR7LMaIYvW3">
+<title>AI PRD 助手</title>
+<link rel="icon" href="data:," data-page-node-id="vDdTumBPQ8mk01rZ3Yzq7S">
+<script>
+/* 主题预置：在 CSS 渲染前确定 data-theme，避免深色模式闪烁 */
+(function(){
+  var t = null;
+  try { t = localStorage.getItem('prd_assistant_theme'); } catch(e) {}
+  if (!t) t = (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
+  document.documentElement.setAttribute('data-theme', t);
+})();
+</script>
+<style>
+/* ================================================================
+   Design Tokens — 浅色 / 深色双主题（方案 B · 沉浸式引导流）
+   ================================================================ */
+:root{
+  --bg:#f4f5f9; --card:#ffffff; --border:#e5e7eb; --border-strong:#d1d5db;
+  --text:#1f2937; --text-2:#6b7280; --text-3:#9ca3af;
+  --primary:#4f46e5; --primary-hover:#4338ca; --primary-soft:#eef2ff;
+  --primary-solid:#4f46e5; --primary-solid-hover:#4338ca;
+  --danger:#dc2626; --danger-soft:#fef2f2;
+  --ok:#059669; --ok-soft:#ecfdf5;
+  --warn:#92400e; --warn-soft:#fef3c7;
+  --radius:10px; --radius-lg:12px;
+  --shadow:0 1px 3px rgba(16,24,40,.06),0 1px 2px rgba(16,24,40,.04);
+  --shadow-pop:0 8px 24px rgba(16,24,40,.14);
+  --nav-bg:#ffffff; --nav-border:#e5e7eb; --nav-hover:#f3f4f6;
+  --head-bg:#f8f9fc; --hover-bg:#f9fafb; --chip-bg:#f3f4f6; --code-bg:#f3f4f6;
+  --input-bg:#ffffff;
+  --toast-bg:#111827; --toast-fg:#f9fafb; --mask:rgba(15,23,42,.45);
+  --info-fg:#3730a3;
+  --tag-guess-bg:#f3e8ff; --tag-guess-fg:#7e22ce;
+  --tag-user-bg:#dbeafe; --tag-user-fg:#1d4ed8;
+  --tag-ext-bg:#ccfbf1; --tag-ext-fg:#0f766e;
+  --tag-ai-bg:#e0e7ff; --tag-ai-fg:#4338ca;
+  --tag-suggest-bg:#fdf4ff; --tag-suggest-fg:#a21caf;
+  --focus-ring:0 0 0 3px rgba(79,70,229,.14);
+}
+html[data-theme="dark"]{
+  --bg:#0d1220; --card:#151b2c; --border:#273049; --border-strong:#3a4666;
+  --text:#e5e9f4; --text-2:#9aa5c0; --text-3:#6b7694;
+  --primary:#818cf8; --primary-hover:#a5b0ff; --primary-soft:rgba(129,140,248,.15);
+  --primary-solid:#6366f1; --primary-solid-hover:#747df5;
+  --danger:#f87171; --danger-soft:rgba(248,113,113,.12);
+  --ok:#34d399; --ok-soft:rgba(52,211,153,.12);
+  --warn:#fbbf24; --warn-soft:rgba(251,191,36,.10);
+  --shadow:0 1px 3px rgba(0,0,0,.4),0 1px 2px rgba(0,0,0,.3);
+  --shadow-pop:0 8px 24px rgba(0,0,0,.5);
+  --nav-bg:#101627; --nav-border:#232c47; --nav-hover:rgba(255,255,255,.05);
+  --head-bg:#1a2136; --hover-bg:#1a2136; --chip-bg:#1e2639; --code-bg:#1e2639;
+  --input-bg:#101627;
+  --toast-bg:#e5e9f4; --toast-fg:#111827; --mask:rgba(2,6,18,.62);
+  --info-fg:#c7d2fe;
+  --tag-guess-bg:rgba(168,85,247,.16); --tag-guess-fg:#d8b4fe;
+  --tag-user-bg:rgba(59,130,246,.16); --tag-user-fg:#93c5fd;
+  --tag-ext-bg:rgba(20,184,166,.16); --tag-ext-fg:#5eead4;
+  --tag-ai-bg:rgba(99,102,241,.22); --tag-ai-fg:#c7d2fe;
+  --tag-suggest-bg:rgba(217,70,239,.16); --tag-suggest-fg:#f0abfc;
+  --focus-ring:0 0 0 3px rgba(129,140,248,.25);
+  color-scheme:dark;
+}
+html[data-theme="light"]{ color-scheme:light; }
+
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:"PingFang SC","Microsoft YaHei","Segoe UI",sans-serif;background:var(--bg);color:var(--text);font-size:14px;line-height:1.6}
+button{font-family:inherit;cursor:pointer}
+input,textarea,select{font-family:inherit;font-size:14px;color:var(--text)}
+a{color:var(--primary);text-decoration:none}
+:focus-visible{outline:2px solid var(--primary);outline-offset:2px;border-radius:4px}
+/* 文本输入类控件：浏览器点击时也命中 :focus-visible，会画出紫色方框，这里禁用（聚焦提示由边框/光标承担） */
+textarea:focus-visible,input:focus-visible,select:focus-visible{outline:none}
+@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+
+/* ===== 顶栏极简导航（方案 B） ===== */
+.topnav{position:sticky;top:0;z-index:60;background:var(--nav-bg);border-bottom:1px solid var(--nav-border);height:56px;display:flex;align-items:center;gap:10px;padding:0 22px}
+.brand{display:flex;align-items:center;gap:9px;font-weight:700;font-size:15px;color:var(--text);border:none;background:transparent;padding:6px 8px;border-radius:8px}
+.brand:hover{background:var(--nav-hover)}
+.brand .logo{width:26px;height:26px;border-radius:7px;background:var(--primary-solid);color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0}
+.topnav-spacer{flex:1}
+.nav-pill{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 14px;border-radius:9px;border:1px solid transparent;background:transparent;color:var(--text-2);font-size:12.5px;font-weight:500;transition:background .15s,color .15s,border-color .15s}
+.nav-pill:hover{background:var(--nav-hover);color:var(--text)}
+.nav-pill.active{background:var(--primary-soft);color:var(--primary)}
+.nav-pill svg{width:15px;height:15px}
+.status{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--text-2);padding:0 6px}
+.status .dot{width:8px;height:8px;border-radius:50%;background:var(--text-3);flex-shrink:0}
+.status.ok .dot{background:var(--ok)}
+.status .dot.warn{background:#d97706}
+/* 生成中：状态徽章变为可点击的「回到生成进度」入口 */
+.status.gen-live{cursor:pointer;color:var(--primary);font-weight:600}
+.status.gen-live .dot{background:var(--primary);animation:genpulse 1.2s ease infinite}
+.status.gen-live:hover{color:var(--primary-hover)}
+@keyframes genpulse{50%{opacity:.35}}
+#statusText{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:180px}
+
+/* ===== 按钮 ===== */
+.btn{display:inline-flex;align-items:center;gap:6px;border-radius:8px;border:1px solid var(--border-strong);background:var(--card);color:var(--text);padding:7px 14px;font-size:13px;font-weight:500;transition:background .15s,border-color .15s,color .15s}
+.btn:hover{background:var(--hover-bg)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn.primary{background:var(--primary-solid);border-color:var(--primary-solid);color:#fff}
+.btn.primary:hover{background:var(--primary-solid-hover)}
+.btn.ghost{border-color:transparent;background:transparent;color:var(--text-2)}
+.btn.ghost:hover{background:var(--nav-hover);color:var(--text)}
+.btn.danger{color:var(--danger);border-color:var(--danger)}
+.btn.danger:hover{background:var(--danger-soft)}
+.btn.lg{padding:11px 22px;font-size:15px;border-radius:10px}
+.btn.sm{padding:4px 10px;font-size:12px}
+
+/* ===== 容器 ===== */
+.container{max-width:1080px;margin:0 auto;padding:32px 24px 64px;width:100%}
+.hero{margin-bottom:22px}
+.hero h1{font-size:24px;font-weight:700}
+.hero p{color:var(--text-2);margin-top:6px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius-lg);box-shadow:var(--shadow)}
+.card .card-body{padding:24px}
+.label{font-weight:600;font-size:13px;margin-bottom:8px;display:flex;align-items:center;gap:8px}
+.label .opt{font-weight:400;font-size:12px;color:var(--text-3)}
+.hint{font-size:12px;color:var(--text-3);margin-top:6px}
+textarea,input[type=text],input[type=password],input[type=number],select{width:100%;border:1px solid var(--border-strong);border-radius:8px;padding:9px 12px;background:var(--input-bg);color:var(--text);outline:none;transition:border-color .15s,box-shadow .15s}
+textarea:focus,input:focus,select:focus{border-color:var(--primary);box-shadow:var(--focus-ring)}
+textarea{resize:vertical;min-height:180px;line-height:1.7}
+.field-row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.field{margin-bottom:14px}
+.field input{padding:8px 12px}
+
+/* ===== 沉浸式首页（方案 B 核心） ===== */
+.focus-wrap{max-width:730px;margin:0 auto;padding:clamp(40px,9vh,96px) 24px 72px;text-align:center}
+.focus-icon{width:56px;height:56px;border-radius:50%;background:var(--primary-soft);color:var(--primary);display:flex;align-items:center;justify-content:center;margin:0 auto 22px}
+.focus-icon svg{width:26px;height:26px}
+.focus-title{font-size:22px;font-weight:700;letter-spacing:.2px}
+.focus-sub{color:var(--text-2);font-size:13.5px;margin-top:8px}
+/* ===== AI 智能输入框（Prompt Composer） ===== */
+.composer{background:var(--card);border:1px solid var(--border);border-radius:22px;box-shadow:0 1px 2px rgba(0,0,0,.04),0 12px 32px -16px rgba(0,0,0,.08);padding:20px 18px 12px;text-align:left;margin-top:30px}
+.composer textarea{border:none;background:transparent;box-shadow:none;padding:2px;min-height:120px;max-height:420px;font-size:15.5px;line-height:1.7;resize:none;border-radius:0}
+.composer textarea:focus{box-shadow:none}
+.composer textarea::placeholder{color:var(--text-3)}
+.composer-divider{height:1px;background:var(--border);margin:12px 0}
+.composer-toolbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.ct-group{display:flex;align-items:center;gap:6px;flex-wrap:nowrap;min-width:0}
+.composer-toolbar .ct-group:last-child{margin-left:auto;flex-wrap:wrap;justify-content:flex-end;row-gap:8px}
+.ct-spacer{flex:1}
+.ct-icon{width:36px;height:36px;border-radius:50%;border:1px solid var(--border);background:var(--card);color:var(--text-2);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0;transition:background .15s,color .15s,border-color .15s}
+.ct-icon:hover{background:var(--nav-hover);color:var(--text)}
+.ct-icon svg{width:17px;height:17px}
+.ct-pill{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px;border-radius:18px;border:1px solid var(--border);background:var(--card);color:var(--text-2);font-size:13px;font-weight:500;cursor:pointer;transition:background .15s,color .15s,border-color .15s}
+.ct-pill:hover{background:var(--nav-hover);color:var(--text)}
+.ct-pill .pill-caret{font-size:10px;color:var(--text-3);margin-left:2px}
+/* 输入框选项菜单（模板 / 详细程度）：上拉展开，名称+描述，选中项带勾 */
+.menu.menu-opts{min-width:250px;max-width:310px;padding:6px}
+.menu .mi-opt{display:block;width:100%;text-align:left;padding:8px 12px;border:none;background:none;border-radius:6px;cursor:pointer;transition:background .12s}
+.menu .mi-opt:hover{background:var(--nav-hover)}
+.menu .mi-opt .mi-name{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--text)}
+.menu .mi-opt .mi-name .ck{color:var(--primary);font-size:12px;min-width:12px;flex-shrink:0}
+.menu .mi-opt .mi-desc{display:block;font-size:12px;color:var(--text-3);margin-top:2px;padding-left:20px;line-height:1.5}
+.composer-go{display:inline-flex;align-items:center;gap:5px;height:40px;padding:0 13px;border-radius:11px;border:1px solid var(--primary-solid);background:var(--primary-solid);color:#fff;font-size:13px;font-weight:600;cursor:pointer;transition:background .15s,box-shadow .15s,opacity .15s;white-space:nowrap}
+.composer-go:hover:not(:disabled){background:var(--primary-solid-hover);border-color:var(--primary-solid-hover);box-shadow:0 2px 10px rgba(99,102,241,.28)}
+.composer-go:disabled{opacity:.45;cursor:not-allowed}
+.composer .gen-meta{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:8px;padding:0 2px}
+.composer .collapse .collapse-body{margin-top:12px;border-top:1px dashed var(--border);padding:14px 2px 4px}
+.menu.up{top:auto;bottom:calc(100% + 8px)}
+.menu.left{right:auto;left:0}
+.menu.menu-examples{min-width:320px;max-width:360px;padding:6px}
+.ex-item{display:block;width:100%;text-align:left;padding:9px 12px;border:none;background:none;border-radius:8px;cursor:pointer}
+.ex-item:hover{background:var(--nav-hover)}
+.ex-item .ex-name{font-size:13px;font-weight:600;color:var(--text);display:flex;align-items:center;gap:8px}
+.ex-item .ex-desc{font-size:12px;color:var(--text-3);margin-top:2px}
+.flow-steps{display:flex;align-items:center;justify-content:center;gap:18px;margin-top:30px;font-size:12.5px;color:var(--text-3);flex-wrap:wrap}
+.flow-step{display:inline-flex;align-items:center;gap:7px}
+.flow-step .fdot{width:8px;height:8px;border-radius:50%;background:var(--text-3);flex-shrink:0;transition:background .2s}
+.flow-step.active{color:var(--text);font-weight:500}
+.flow-step.active .fdot{background:var(--primary)}
+.flow-step.done{color:var(--ok)}
+.flow-step.done .fdot{background:var(--ok)}
+.flow-sep{color:var(--border-strong);font-size:11px}
+
+/* 折叠区 */
+.collapse-head{display:flex;align-items:center;gap:8px;padding:14px 24px;border-bottom:1px solid var(--border);cursor:pointer;user-select:none;color:var(--text-2);font-weight:600;font-size:13px;background:var(--head-bg);border-radius:var(--radius-lg) var(--radius-lg) 0 0}
+.collapse-head:hover{color:var(--text)}
+.collapse-head .arrow{transition:transform .2s;font-size:11px}
+.collapse.open .arrow{transform:rotate(90deg)}
+.collapse-body{display:none;padding:16px 0 4px;margin-top:16px;border-top:1px dashed var(--border)}
+.collapse.open .collapse-body{display:block}
+.collapse-body .collapse-head{display:none}
+
+/* ===== 历史/表格（历史弹层用） ===== */
+.htable{width:100%;border-collapse:collapse;font-size:13px}
+.htable th,.htable td{border-bottom:1px solid var(--border);padding:10px 12px;text-align:left}
+.htable th{color:var(--text-2);font-weight:600;background:var(--head-bg);white-space:nowrap}
+.htable tbody tr{transition:background .12s}
+.htable tbody tr:hover{background:var(--hover-bg)}
+.htable tbody tr:last-child td{border-bottom:none}
+.htable th:first-child,.htable td:first-child{width:36px;text-align:center}
+.htable .link{color:var(--primary);cursor:pointer}
+.htable .link:hover{text-decoration:underline}
+.link.danger{color:var(--danger)}
+.link.danger:hover{color:var(--danger)}
+.htable input[type=checkbox]{width:15px;height:15px;cursor:pointer;accent-color:var(--primary);flex-shrink:0}
+.batch-bar{display:flex;align-items:center;gap:12px;padding:10px 16px;border:1px solid var(--border);border-radius:8px;background:var(--head-bg);font-size:13px;color:var(--text-2);margin-bottom:12px}
+.batch-bar .spacer{flex:1}
+.batch-bar label{display:flex;align-items:center;gap:6px;cursor:pointer;user-select:none}
+.empty{padding:36px 16px;text-align:center;color:var(--text-3)}
+.empty .big{font-size:15px;color:var(--text-2);margin-bottom:4px}
+.dim{color:var(--text-3)}
+
+/* 警示条 */
+.alert{display:none;align-items:flex-start;gap:10px;border-radius:8px;padding:10px 14px;font-size:13px;margin-bottom:16px}
+.alert.show{display:flex}
+.alert.warn{background:var(--warn-soft);color:var(--warn)}
+.alert.err{background:var(--danger-soft);color:var(--danger)}
+.alert.info{background:var(--primary-soft);color:var(--info-fg)}
+
+/* ===== 生成中 ===== */
+.gen-wrap{max-width:560px;margin:64px auto;text-align:center;padding:0 24px}
+.spinner{width:44px;height:44px;border:4px solid var(--border);border-top-color:var(--primary);border-radius:50%;animation:spin .8s linear infinite;margin:0 auto 20px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.gen-title{font-size:18px;font-weight:700;margin-bottom:4px}
+.gen-sub{color:var(--text-2);font-size:13px;margin-bottom:24px}
+.gen-steps{text-align:left;background:var(--card);border:1px solid var(--border);border-radius:var(--radius-lg);padding:8px 0;box-shadow:var(--shadow)}
+.gstep{display:flex;align-items:center;gap:10px;padding:9px 20px;font-size:13px;color:var(--text-3)}
+.gstep .gicon{width:20px;height:20px;border-radius:50%;border:2px solid var(--border-strong);display:flex;align-items:center;justify-content:center;font-size:11px;flex-shrink:0;background:var(--card)}
+.gstep.active{color:var(--text);font-weight:600}
+.gstep.active .gicon{border-color:var(--primary);border-top-color:transparent;animation:spin .8s linear infinite}
+.gstep.done{color:var(--text-2)}
+.gstep.done .gicon{background:var(--ok);border-color:var(--ok);color:#fff}
+.gstep.done .gicon::after{content:"✓"}
+
+/* ===== PRD 工作区 ===== */
+.prd-layout{display:flex;gap:24px;max-width:1240px;margin:0 auto;padding:24px 24px 64px}
+.outline{width:230px;flex-shrink:0;position:sticky;top:76px;align-self:flex-start;max-height:calc(100vh - 104px);overflow-y:auto}
+.outline .otitle{font-size:12px;font-weight:700;color:var(--text-3);letter-spacing:1px;padding:0 12px 8px}
+.outline a{display:block;padding:6px 12px;border-radius:6px;font-size:13px;color:var(--text-2);border-left:2px solid transparent}
+.outline a:hover{background:var(--primary-soft);color:var(--text)}
+.outline a.active{background:var(--primary-soft);color:var(--primary);border-left-color:var(--primary);font-weight:600}
+.doc-wrap{flex:1;min-width:0}
+.doc-toolbar{display:flex;gap:10px;align-items:center;margin-bottom:16px;flex-wrap:wrap}
+.doc-toolbar .spacer{flex:1}
+.doc{background:var(--card);border:1px solid var(--border);border-radius:var(--radius-lg);box-shadow:var(--shadow);padding:48px 56px;max-width:900px}
+.doc.editing{outline:2px dashed var(--primary)}
+.doc h1{font-size:26px;margin-bottom:4px}
+.doc .doc-meta{color:var(--text-3);font-size:12px;margin-bottom:32px;padding-bottom:20px;border-bottom:1px solid var(--border)}
+.doc h2{font-size:20px;margin:40px 0 16px;padding-top:8px;display:flex;align-items:center;gap:10px}
+.doc h2 .secno{color:var(--primary);font-size:15px;font-weight:700;background:var(--primary-soft);border-radius:6px;padding:2px 8px}
+.doc h3{font-size:15px;margin:22px 0 10px}
+.doc h4{font-size:14px;margin:16px 0 8px;color:var(--text)}
+.doc p{margin:8px 0}
+.doc ul,.doc ol{margin:8px 0 8px 22px}
+.doc li{margin:4px 0}
+.doc table{border-collapse:collapse;width:100%;margin:12px 0;font-size:13px}
+.doc th,.doc td{border:1px solid var(--border-strong);padding:8px 10px;text-align:left;vertical-align:top}
+.doc th{background:var(--head-bg);font-weight:600;white-space:nowrap}
+.doc code,.doc .mono{font-family:Consolas,Menlo,monospace;background:var(--code-bg);border-radius:4px;padding:1px 5px;font-size:12.5px}
+.tag{display:inline-block;font-size:11px;font-weight:600;border-radius:4px;padding:0 6px;margin:0 2px;vertical-align:1px}
+.tag.wait{background:var(--warn-soft);color:var(--warn)}
+.tag.guess{background:var(--tag-guess-bg);color:var(--tag-guess-fg)}
+.tag.user{background:var(--tag-user-bg);color:var(--tag-user-fg)}
+.tag.ext{background:var(--tag-ext-bg);color:var(--tag-ext-fg)}
+.tag.ai{background:var(--tag-ai-bg);color:var(--tag-ai-fg)}
+.tag.suggest{background:var(--tag-suggest-bg);color:var(--tag-suggest-fg)}
+.badge-note{display:inline-block;background:var(--chip-bg);color:var(--text-2);border:1px solid var(--border);border-radius:6px;font-size:12px;padding:2px 10px;margin:4px 0}
+
+/* 下拉菜单 */
+.dropdown{position:relative}
+.menu{position:absolute;top:calc(100% + 6px);right:0;background:var(--card);border:1px solid var(--border);border-radius:8px;box-shadow:var(--shadow-pop);min-width:180px;z-index:40;display:none;padding:4px}
+.menu.open{display:block}
+.menu .mi{display:block;width:100%;text-align:left;padding:8px 12px;border:none;background:none;border-radius:6px;font-size:13px;color:var(--text)}
+.menu .mi:hover{background:var(--nav-hover)}
+.menu .sep{height:1px;background:var(--border);margin:4px 0}
+
+/* ===== 弹窗 ===== */
+.modal-mask{position:fixed;inset:0;background:var(--mask);z-index:100;display:none;align-items:flex-start;justify-content:center;padding:60px 16px}
+.modal-mask.open{display:flex}
+.modal{background:var(--card);border-radius:14px;width:100%;box-shadow:var(--shadow-pop);max-height:calc(100vh - 120px);overflow-y:auto}
+.modal-sm{max-width:520px}.modal-md{max-width:640px}.modal-lg{max-width:860px}
+.modal-head{display:flex;align-items:center;justify-content:space-between;padding:18px 24px;border-bottom:1px solid var(--border)}
+.modal-head h3{font-size:16px}
+.modal-body{padding:24px}
+.modal-foot{display:flex;justify-content:flex-end;gap:10px;padding:16px 24px;border-top:1px solid var(--border);background:var(--head-bg);border-radius:0 0 14px 14px}
+.x{border:none;background:none;font-size:20px;color:var(--text-3);line-height:1;padding:4px}
+.x:hover{color:var(--text)}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.form-grid .full{grid-column:1/-1}
+.test-result{margin-top:4px;font-size:13px;display:none;padding:10px 12px;border-radius:8px}
+.test-result.show{display:block}
+.test-result.ok{background:var(--ok-soft);color:var(--ok)}
+.test-result.fail{background:var(--danger-soft);color:var(--danger)}
+.sec-note{font-size:12px;color:var(--text-3);margin-top:10px;line-height:1.6}
+
+/* toast */
+#toasts{position:fixed;bottom:24px;right:24px;z-index:200;display:flex;flex-direction:column;gap:8px}
+.toast{background:var(--toast-bg);color:var(--toast-fg);padding:10px 16px;border-radius:8px;font-size:13px;box-shadow:var(--shadow-pop);max-width:380px;animation:tin .2s ease}
+.toast.err{background:var(--danger);color:#fff}
+.toast.warn{background:#d97706;color:#fff}
+html[data-theme="dark"] .toast.warn{color:#2b1500}
+.toast.ok{background:var(--ok);color:#fff}
+html[data-theme="dark"] .toast.ok{color:#04291b}
+html[data-theme="dark"] .toast.err{color:#2b0a0a}
+@keyframes tin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+/* ===== PRD范例 / 质量报告 ===== */
+.kb-status-row{display:flex;gap:12px;margin-bottom:20px;flex-wrap:wrap}
+.kb-stat{flex:1;min-width:150px;background:var(--card);border:1px solid var(--border);border-radius:var(--radius-lg);padding:14px 18px;display:flex;flex-direction:column;gap:2px}
+.kb-stat-num{font-size:18px;font-weight:700;color:var(--text)}
+.kb-stat > span:last-child{font-size:12px;color:var(--text-3)}
+.kb-ops .link{margin-right:8px}
+.doc-view-pre{white-space:pre-wrap;word-break:break-word;font-family:Consolas,Menlo,monospace;font-size:12.5px;line-height:1.7;max-height:60vh;overflow-y:auto;background:var(--head-bg);border:1px solid var(--border);border-radius:8px;padding:14px;color:var(--text)}
+.qbadge{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:700;border-radius:999px;padding:5px 12px;cursor:pointer;border:1px solid transparent}
+.qbadge-ok{background:var(--ok-soft);color:var(--ok);border-color:transparent}
+.qbadge-warn{background:var(--warn-soft);color:var(--warn);border-color:transparent}
+.qbadge-bad{background:var(--danger-soft);color:var(--danger);border-color:transparent}
+.qr-overall{font-size:15px;margin-bottom:16px}
+.qr-overall b{font-size:24px;color:var(--primary)}
+.qr-dims{display:flex;flex-direction:column;gap:8px;margin-bottom:18px}
+.qr-dim{display:flex;align-items:center;gap:10px;font-size:13px}
+.qr-dim-name{width:96px;color:var(--text-2);flex-shrink:0}
+.qr-bar{flex:1;height:8px;background:var(--chip-bg);border-radius:4px;overflow:hidden}
+.qr-bar-fill{height:100%;border-radius:4px}
+.qr-dim-val{width:52px;text-align:right;color:var(--text-2);font-variant-numeric:tabular-nums}
+.qr-list{margin:6px 0 14px 20px}
+.qr-list li{margin:5px 0;font-size:13px}
+#qrBody h4{margin:16px 0 8px;font-size:14px}
+.regenerate-mode-note{font-size:12px;color:var(--text-3);margin:2px 0 10px}
+
+/* 文档管理卡片紧凑布局 */
+.kb-doc-card .card-body{padding:14px 18px}
+.kb-doc-card .label{margin-bottom:6px}
+.kb-doc-card .htable th,.kb-doc-card .htable td{padding:6px 10px;white-space:nowrap;vertical-align:middle}
+.kb-doc-card .htable td:first-child{max-width:300px;overflow:hidden;text-overflow:ellipsis}
+.kb-doc-card .htable .kb-ops .link{margin-right:6px}
+.kb-doc-card .htable .kb-ops .link:last-child{margin-right:0}
+.fold-row td{text-align:center;padding:6px 10px !important;background:var(--head-bg)}
+
+/* 焦点卡内动作行（沿用截图按钮规范） */
+.gen-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:4px}
+.ctrl-btn{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 18px;border-radius:10px;background:var(--card);border:1px solid var(--border-strong);color:var(--text);font-size:13.5px;font-weight:500;transition:border-color .15s,background .15s,color .15s}
+.ctrl-btn:hover{border-color:var(--primary);color:var(--primary);background:var(--primary-soft)}
+.ctrl-btn:disabled{opacity:.5;cursor:not-allowed}
+.gen-primary{background:var(--primary-solid);border-color:var(--primary-solid);color:#fff;font-weight:600}
+.gen-primary:hover{background:var(--primary-solid-hover);border-color:var(--primary-solid-hover);color:#fff}
+.ctrl-btn .arrow{font-size:11px;transition:transform .2s}
+#extraHead.open .arrow{transform:rotate(180deg)}
+.ctrl-box{display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 12px;border-radius:10px;background:var(--card);border:1px solid var(--border-strong);transition:border-color .15s,box-shadow .15s}
+.ctrl-box:hover{border-color:var(--primary)}
+.ctrl-box:focus-within{border-color:var(--primary);box-shadow:var(--focus-ring)}
+.ctrl-box .ctrl-label{font-size:13.5px;color:var(--text);white-space:nowrap}
+.ctrl-box select{width:auto;flex:1;border:none;background:transparent;padding:0 2px 0 0;font-size:13.5px;font-weight:500;color:var(--text);appearance:none;-webkit-appearance:none;-moz-appearance:none;outline:none;box-shadow:none;cursor:pointer}
+.ctrl-box .caret{font-size:11px;color:var(--text);pointer-events:none}
+/* 紧凑版（AI 输入框工具栏内）：透明底 + 浅灰描边 + 小号文字；允许收缩防溢出 */
+.ctrl-box.slim{height:32px;padding:0 8px;border-radius:16px;border-color:var(--border);background:transparent;gap:4px;min-width:0}
+.ctrl-box.slim:hover{border-color:var(--border-strong);background:var(--nav-hover)}
+.ctrl-box.slim:focus-within{box-shadow:none;border-color:var(--primary)}
+.ctrl-box.slim .ctrl-label{font-size:12px;color:var(--text-3);white-space:nowrap}
+.ctrl-box.slim select{font-size:12px;max-width:64px;min-width:48px;flex:0 1 auto;text-overflow:ellipsis}
+.ctrl-box.slim .caret{font-size:10px;color:var(--text-3)}
+
+/* （.tpl-field 已随「PRD 生成模板」迁移至首页 gen-actions 移除） */
+
+/* 打印（PDF 兜底） */
+@media print{
+  body *{visibility:hidden}
+  #printArea,#printArea *{visibility:visible}
+  #printArea{position:absolute;left:0;top:0;width:100%}
+  #printArea .doc{border:none;box-shadow:none;max-width:100%;padding:0}
+  .doc h2{page-break-after:avoid}
+  .doc table{page-break-inside:auto}
+}
+
+/* 响应式 */
+@media (max-width:1180px){.outline{display:none}.doc{padding:32px}}
+@media (max-width:768px){
+  .topnav{padding:0 12px;gap:6px}
+  .brand .brand-name{display:none}
+  .nav-pill{padding:0 10px}
+  #statusText{display:none}
+  .container{padding:20px 16px 48px}
+  .field-row,.form-grid{grid-template-columns:1fr}
+  .doc{padding:24px 20px}
+  .prd-layout{padding:16px}
+  .focus-wrap{padding:36px 16px 56px}
+  /* AI 输入框移动端：工具栏换行，生成按钮保持右下易点 */
+  .composer{padding:16px 16px 10px;border-radius:18px}
+  .composer-toolbar{gap:8px}
+  .ct-spacer{display:none}
+  .ct-group{flex-wrap:wrap;justify-content:flex-end}
+  .composer-toolbar .ct-group:last-child{margin-left:0}
+  .ctrl-box.slim select{max-width:110px;text-align:left}
+  .composer-go{height:38px;padding:0 16px}
+  .menu.menu-examples{left:auto;right:0;min-width:270px;max-width:calc(100vw - 40px)}
+  .gen-actions{gap:8px}
+  .gen-actions > *{flex:1 1 calc(50% - 4px);justify-content:center}
+  .gen-actions > *{font-size:12px;white-space:nowrap;padding:0 10px}
+  .ctrl-box select{text-align:center}
+  .btn{padding:6px 10px}
+  .modal-mask{padding:24px 10px}
+}
+</style>
+</head>
+
+<body data-page-node-id="Fv1Tax0ufj7REAReNh6F8n">
+
+<!-- 顶栏极简导航（方案 B） -->
+<header class="topnav" data-page-node-id="Bc2OTVxftqOHGRF6GJLfDL">
+  <button class="brand" id="btnNew" title="新建 PRD：回到首页开始新的描述" data-page-node-id="V7DLY58Gdxl0fBxhTTLCUf">
+    <span class="logo" data-page-node-id="Fx9eP0glPPewUTBgw9uO64">P</span><span class="brand-name" data-page-node-id="coUIawFjNBDvMBE6l0x5vy">AI PRD 助手</span>
+  </button>
+  <div class="topnav-spacer" data-page-node-id="VFYFx3s1CBThNCDI4AKqTU"></div>
+  <button class="nav-pill" id="btnHistory" title="历史记录：全部已生成的 PRD" data-page-node-id="mGJ2i3IzPw30OoWfuUFc4E">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" data-page-node-id="Q6liu9nD17oE4NcoMPf2Dm"><circle cx="12" cy="12" r="9" data-page-node-id="BgHbyjs1l9GyAFs7luJE7y"/><path d="M12 7v5l3 2" data-page-node-id="3Pe0eMIMGS2hJTXEk5oYip"/></svg>
+    历史
+  </button>
+  <button class="nav-pill" id="btnKb" title="PRD范例：管理模板与案例文档" data-page-node-id="Wk2CwTbuSv0feGnpDIYFl3">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" data-page-node-id="wAhrOwNtF8DyI5k5MkZSA1"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V4H6.5A2.5 2.5 0 0 0 4 6.5v13z" data-page-node-id="iNW4iFNExR1afXMNQ5de9J"/><path d="M20 17v3H6.5a2.5 2.5 0 0 1-2.5-2.5" data-page-node-id="NJeAw0USJ3LgPKArp87xDp"/></svg>
+    范例
+  </button>
+  <button class="nav-pill" id="btnSettings" title="模型设置：配置大模型 API" data-page-node-id="3MHA91dTQvovZx8lwWh0pm">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" data-page-node-id="55E0wsUTz6fAZ02BRNTzH2"><path d="M4 8h9M17 8h3M4 16h3M11 16h9" data-page-node-id="mXGyC4uYgUSwvlDUgIpoFP"/><circle cx="15" cy="8" r="2" data-page-node-id="IWeAAVJGX22swsiDXb1AAA"/><circle cx="9" cy="16" r="2" data-page-node-id="BRojNCyAdtWTe6QEhmq9AR"/></svg>
+    设置
+  </button>
+  <button class="nav-pill" id="btnTheme" title="切换深色 / 浅色主题" data-page-node-id="j2QikdPtwXheHH5vxOTt14">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" data-page-node-id="5zrvrauoxQlFSD8n71V4Hn"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" data-page-node-id="nwBqgWF8oLhAEViObIBCGn"/></svg>
+  </button>
+  <div class="status" id="statusBadge" data-page-node-id="PIaqpTGM0JoABjpmnyZRxT"><span class="dot" data-page-node-id="vA1cJrzBN8z083N5ph5DEF"></span><span id="statusText" data-page-node-id="r3A1903joaLU4rVhn8EULY">未配置模型</span></div>
+</header>
+
+<main data-page-node-id="kglaFqnR08bkEuobjDEqCk">
+
+  <!-- 沉浸式引导首页（方案 B 核心） -->
+  <main id="viewHome" data-page-node-id="m5LQoNwI0z0X4YnMRz9OOT">
+    <div class="focus-wrap" data-page-node-id="c0BrOisGtyDspVSeQge8hS">
+      <div class="focus-icon" data-page-node-id="o0x3l9T7s11HeOVfNvhmR3">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" data-page-node-id="bt52pa9uh6KUqzsb8akW1P"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" data-page-node-id="rrrtqV89wztiDzDErNMXMn"/><path d="M14 2v6h6" data-page-node-id="4id8Hjw3uI30ATSgXzGH1B"/><path d="M9 13h6M9 17h6" data-page-node-id="NjMJBh4QdTDunk3GhCaQzQ"/></svg>
+      </div>
+      <h1 class="focus-title" data-page-node-id="Jan8gH4wlFseJptclitryd">把想法变成结构化 PRD</h1>
+      <p class="focus-sub" data-page-node-id="S5ZQllPmDdYdGaA3A3zGJI">描述产品想法，AI 自动完成需求分析并生成初稿</p>
+
+      <div class="alert warn" id="envBanner" data-page-node-id="XYRuNawQviN2A5CCMQGEnU"><span data-page-node-id="AOBGWuXb7qvuLhf5TjgIO7">⚠</span><span id="envBannerMsg" data-page-node-id="nYFaUiHzjy1nn13Fx8hD3i"></span></div>
+
+      <div class="composer" data-page-node-id="CVJxZGCGzm4LLnNqfQJRkB">
+        <div class="alert warn" id="shortWarn" data-page-node-id="HcdvAKVdBHKOkrFClCbdHD">
+          <span data-page-node-id="cFNqEv1cmyjHrmacBCyD7l">⚠</span>
+          <span style="flex:1" data-page-node-id="a0ENdsA2hmAUwS8AGfSK0Z">当前产品描述信息较少，可能影响 PRD 完整度。建议补充目标用户、核心功能、使用场景等信息。</span>
+          <button class="btn sm" id="btnContinue" data-page-node-id="8jHKpOk2XN8coYQYZlWVOm">继续生成</button>
+        </div>
+        <div class="alert err" id="apiWarn" data-page-node-id="46lOyYJ3kqIDKf9fGMZl8M">
+          <span data-page-node-id="wrEJ09Ta3udCyKwk2L2kIP">⚠</span>
+          <span style="flex:1" data-page-node-id="2JUWuhTOfcy4sd5zVcDOfr">请先配置大模型 API。</span>
+          <button class="btn sm primary" id="btnGoConfig" data-page-node-id="tl1uFlrWnKy3GIibNFhlrO">去配置</button>
+        </div>
+
+        <textarea id="descInput" placeholder="描述你的产品想法……"></textarea>
+
+        <div class="composer-divider" data-page-node-id="tle2V5jlZzhuaqPRHrH3i2"></div>
+        <div class="composer-toolbar" data-page-node-id="ML6wt9IVKN9AZ9ztjsUeTH">
+          <div class="ct-group">
+            <div class="dropdown">
+              <button class="ct-icon" id="btnPlus" title="添加更多信息" data-page-node-id="kzdrCmEjBIjbobEEKc3wvi">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+              </button>
+              <div class="menu up left" id="menuPlus">
+                <button class="mi" id="miExtra">📝 补充需求信息</button>
+              </div>
+            </div>
+            <div class="dropdown">
+              <button class="ct-pill" id="btnExample" title="快速填写示例" data-page-node-id="LNx8Ssha8AzFznBZXEh4lK">✨ 示例</button>
+              <div class="menu up left menu-examples" id="menuExamples"></div>
+            </div>
+          </div>
+          <div class="ct-spacer"></div>
+          <div class="ct-group">
+            <div class="dropdown">
+              <button class="ct-pill" id="tplPill" title="选择 PRD 生成模板（决定 AI 生成 PRD 的章节结构）">立项报告 <span class="pill-caret">▾</span></button>
+              <div class="menu up menu-opts" id="menuTpl"></div>
+            </div>
+            <div class="dropdown">
+              <button class="ct-pill" id="detailPill" title="控制生成 PRD 的内容详略程度">标准 <span class="pill-caret">▾</span></button>
+              <div class="menu up menu-opts" id="menuDetail"></div>
+            </div>
+            <select id="cfgTemplate" style="display:none" aria-hidden="true">
+              <option value="charter">立项报告 · BDMB-YF-162</option>
+              <option value="urs">用户需求PRD · BDMB-YF-001</option>
+              <option value="srs">产品需求PRD · BDMB-YF-002</option>
+              <option value="default" selected>默认 PRD · 12 章</option>
+            </select>
+            <select id="cfgDetail" style="display:none" aria-hidden="true">
+              <option value="简洁">简洁</option>
+              <option value="标准" selected>标准</option>
+              <option value="详细">详细</option>
+              <option value="深度">深度</option>
+            </select>
+          <button class="composer-go" id="btnGenerate" data-page-node-id="AALkzqv1eKF4UX0c3AxSrU">生成 PRD →</button>
+          </div>
+        </div>
+
+        <div class="collapse" id="extraCollapse" data-page-node-id="WIL6Q4qh2DWbkbsCRLEFtJ">
+          <div class="collapse-body" data-page-node-id="WEjgPJ4CRiOK27oEwpR8hk">
+            <div class="field-row" data-page-node-id="Z8OcukTjHmAuAvJEijAiSY">
+              <div class="field" data-page-node-id="DTY9V58cfyf5F0o1WMZGky"><div class="label" data-page-node-id="vKzJyyECC0f9CMsM3xjnzX">产品名称</div><input type="text" id="fName" placeholder="例如：AI 智能客服" data-page-node-id="qUmAzhXlpTVkUP40E8C4V3"></div>
+              <div class="field" data-page-node-id="v4MYehK2oDNCshHfFVCVVz"><div class="label" data-page-node-id="kqtyYFelsiYaUMnsNCca9W">目标用户</div><input type="text" id="fUsers" placeholder="例如：电商和 SaaS 企业" data-page-node-id="3RKW8m3hZUue8a2J3QQFBo"></div>
+            </div>
+            <div class="field-row" data-page-node-id="FsZWzLHBE7wQBAs11LUHMq">
+              <div class="field" data-page-node-id="3W1jEJms9RjOk7JvBIDqVU"><div class="label" data-page-node-id="MLNBfHPrE6kDAMPthCNLMx">使用场景</div><input type="text" id="fScenes" placeholder="例如：在线客服接待、售前咨询" data-page-node-id="3hAuvkCWrdlbGzIrBawzZ0"></div>
+              <div class="field" data-page-node-id="dg31FL3ehO0AXKHcc0LGuG"><div class="label" data-page-node-id="7MPfEuWv9eUlGpcKQrlWvy">核心问题</div><input type="text" id="fProblem" placeholder="例如：人工客服成本高、响应慢" data-page-node-id="jWYA6Lhs31uVppUskgeXIm"></div>
+            </div>
+            <div class="field-row" data-page-node-id="0MkMXOcOTVaPxMHjLIj5ut">
+              <div class="field" data-page-node-id="7490nnEzz1aooO01SFH081"><div class="label" data-page-node-id="500PYqB9SJWRwEGXC8prYE">核心功能</div><input type="text" id="fFeatures" placeholder="例如：AI 自动回复、人工接管、知识库" data-page-node-id="pWQf3BmnO9oNhidy395RSW"></div>
+              <div class="field" data-page-node-id="ADuAYNHFz00LpfJWxeDpp3"><div class="label" data-page-node-id="urcg0U4bnP75YJabKV4t9s">商业模式 / 价格</div><input type="text" id="fBiz" placeholder="例如：按月订阅，基础版 99 元/月" data-page-node-id="QxurHjTRscBO0uX2BTb7EV"></div>
+            </div>
+            <div class="field" data-page-node-id="ov7oBomcct5m7ipI6AKl5s"><div class="label" data-page-node-id="Pv7JIhMq9Oq03VL7zcYIxF">其他要求</div><input type="text" id="fOther" placeholder="例如：需支持私有化部署、中文优先" data-page-node-id="douiucGtII0uqLIroEPQ7m"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="flow-steps" data-page-node-id="wnrTNhavinhqpEcorvng0f">
+        <span class="flow-step active" id="flowStep1" data-page-node-id="DCT7BOzJutQKqudpPsHlrk"><span class="fdot" data-page-node-id="i3M2ENlTnj4xaT1hCgfAN4"></span>描述产品</span>
+        <span class="flow-sep" data-page-node-id="9PGfiPCMF6zwARPlYIfC00">→</span>
+        <span class="flow-step" id="flowStep2" data-page-node-id="vXPArzMBuLtYGs7KEAfFZS"><span class="fdot" data-page-node-id="U1nNYT5b8OroCHaLKYEYCp"></span>AI 生成</span>
+        <span class="flow-sep" data-page-node-id="S82ZEV4XBgE9QLmhyjetXt">→</span>
+        <span class="flow-step" id="flowStep3" data-page-node-id="VAewEzc6V86csw79Clvzul"><span class="fdot" data-page-node-id="11V1GVInvGO5A0SJ3TstVF"></span>编辑导出</span>
+      </div>
+    </div>
+  </main>
+
+  <!-- PRD范例（Phase 2） -->
+  <main id="viewKb" style="display:none" data-page-node-id="zSWkHsIyPG7iMuF7KngJw3">
+    <div class="container" data-page-node-id="xhVoyjzHpqSGJJj7s8GeSM">
+      <div class="kb-backrow"><button class="btn ghost" id="btnBackKb" title="返回进入本页之前的页面">← 返回上一级</button></div>
+      <div class="hero" data-page-node-id="YMkIM5aeA4tLfnlHK4xWq7">
+        <h1 data-page-node-id="3Lsi0PaIwlV5gKWJk3Iu2i">PRD范例</h1>
+        <p data-page-node-id="VRk8LmGtRJO1E8Kk5XLNEh">管理立项报告模板、用户需求PRD模板与优秀案例。解析成功的模板决定生成时的章节结构与写作要求，案例决定写法与颗粒度——模板决定结构，案例决定质量与颗粒度，用户输入决定内容。</p>
+      </div>
+      <div class="kb-status-row" id="kbStatus" data-page-node-id="DGd5DIxQSEqboEN62lZEAv"></div>
+      <div class="card kb-doc-card" style="margin-bottom:16px" data-page-node-id="yUBBc63CosraFIrBGYLRpm">
+        <div class="card-body" data-page-node-id="BaCv5rxmbhX6IyUqEyWFCi">
+          <div class="label" style="justify-content:space-between" data-page-node-id="Kkhno97jb3oJ67AJnO7WLP">
+            <span data-page-node-id="JlLkBpSCtDjCH1jvQQ7oYB">文档管理</span>
+            <span style="display:flex;gap:8px;align-items:center" data-page-node-id="IXHMdU9ygRIAuRfz0TZdDH">
+              <button class="btn sm" id="kbUploadBtn" data-page-node-id="3g7Ah9Bc5PTrUM03reBFE0">上传文件</button>
+              <input type="file" id="kbFileInput" accept=".md,.txt,.markdown,.doc,.docx,.pdf" style="display:none" data-page-node-id="zjLjlFDHqamElJHEYEvF9X">
+            </span>
+          </div>
+          <div class="hint" style="margin-bottom:8px" data-page-node-id="cdnSKkd2pWYb22TDnBLgDC">上传时按文件名自动识别类型：含「立项」→ 立项报告模板；含「PRD / 需求说明书」→ 用户需求PRD模板；其余 → 优秀案例。支持 .md/.txt（≤2MB）及 .docx/.doc/.pdf（≤10MB，由本地服务自动提取文本）。解析成功的模板决定生成时的章节结构与写作要求；案例仅用于学习写法与颗粒度，严禁复制内容。同名同类型重新上传视为版本升级。</div>
+          <div id="kbDocTable" data-page-node-id="ADUspLR3yPcxTA4nuAUaCS"></div>
+        </div>
+      </div>
+      <!-- 「PRD 生成模板」已迁移至首页 gen-actions 行（cfgTemplate），此处不再保留选择卡片 -->
+    </div>
+  </main>
+
+  <!-- 生成中 -->
+  <main id="viewGenerating" style="display:none" data-page-node-id="CFfaFGNYmVbBpG42ozN45i">
+    <div class="gen-wrap" data-page-node-id="3EluMzuNeMEua8rahxjVUF">
+      <div class="spinner" data-page-node-id="WiJSFfu6wKI9L7TtGoRjC1"></div>
+      <div class="gen-title" data-page-node-id="O5MJoZigXA3eHAAXmAhEV2">AI 正在分析产品需求，请稍候……</div>
+      <div class="gen-sub" id="genStatus" data-page-node-id="aHACtqN8JnTwvR2rh8iA9I">正在分析产品需求...</div>
+      <div class="gen-steps" id="genSteps" data-page-node-id="wGTpC6INoEiy4Ht9NZEJI1"></div>
+      <div style="margin-top:20px" data-page-node-id="NNe5SCeaHlLJopSjutcZNy"><button class="btn ghost" id="btnCancelGen" data-page-node-id="kEBEgsOZ50bLWjZXU64dgG">取消</button></div>
+    </div>
+  </main>
+
+  <!-- PRD 工作区 -->
+  <main id="viewPrd" style="display:none" data-page-node-id="1gMvEkM5W6gzhiC1Ayh4A5">
+    <div class="prd-layout" data-page-node-id="z05s6Qi8Fx8rltECCqt4KC">
+      <nav class="outline" id="outline" data-page-node-id="YKrTUTfsAK1kcf7CaAXPtf"></nav>
+      <div class="doc-wrap" data-page-node-id="kruOvmx5j5V1KF8A935cuU">
+        <div class="doc-toolbar" data-page-node-id="vaHJIqY0p9WQUwCnipfsSD">
+          <button class="btn ghost" id="btnBackPrd" title="返回进入本页之前的页面">← 返回上一级</button>
+          <button class="btn" id="btnEdit" data-page-node-id="tefYESSyH9wyfFmqwXQ31Z">✏ 编辑</button>
+          <button class="btn primary" id="btnSaveEdit" style="display:none" data-page-node-id="UbPoVQfwcYB59MwYDaGiYB">保存</button>
+          <button class="btn ghost" id="btnCancelEdit" style="display:none" data-page-node-id="W9OJGBuDDT9U8z0cdYh20E">取消修改</button>
+          <button class="btn" id="btnRegenAll" data-page-node-id="peGbqD9sij2uCqZVY7ZY4E">↻ 重新生成</button>
+          <div class="dropdown" id="ddSection" data-page-node-id="PpGFruKh6pDmnbpYxx65Lp">
+            <button class="btn ghost" id="btnRegenSec" data-page-node-id="q75Bh6kkxXZHA13ifa1aV7">AI重新生成本章 ▾</button>
+            <div class="menu" id="menuSection" data-page-node-id="PZPSTdGePGkFgyDYCnv0Fm"></div>
+          </div>
+          <div class="spacer" data-page-node-id="aOSIfhPZWL3CEttgv5fi90"></div>
+          <span id="qbadgeWrap" style="display:inline-flex;gap:8px;align-items:center" data-page-node-id="5DjlNiWPTFAV2pDlf3Q9rc"></span>
+          <button class="btn ghost" id="btnCompliance" title="模板符合度检查：章节完整性、编号规范、固定文本、禁用词">模板符合度</button>
+          <button class="btn ghost" id="btnBasis" title="查看本次生成使用的模板与案例版本" data-page-node-id="UpWxh5NVxducEoIjOacrNQ">生成依据</button>
+          <div class="dropdown" id="ddDownload" data-page-node-id="hWwiaZeak38XG30Gg4bbFn">
+            <button class="btn primary" id="btnDownload" data-page-node-id="wdrF1dRU6vK3OMWp3IqIAo">⬇ 下载 ▾</button>
+            <div class="menu" id="menuDownload" data-page-node-id="UwrLYneyonSPWHMEvX0cdr">
+              <button class="mi" data-dl="docx" data-page-node-id="WjGkSVHuWffX4wR6FfHqEF">Word (.docx)</button>
+              <button class="mi" data-dl="pdf" data-page-node-id="2VyE4qhRp3ADTF858Kyn4Q">PDF (.pdf)</button>
+              <button class="mi" data-dl="md" data-page-node-id="XRUzCernkE58fP8T5BSWM3">Markdown (.md)</button>
+            </div>
+          </div>
+        </div>
+        <div class="doc" id="prdDoc" data-page-node-id="kMa5XyH0fMXaiasM1sD0DW"></div>
+      </div>
+    </div>
+  </main>
+
+</main>
+
+<!-- 模型设置弹窗 -->
+<div class="modal-mask" id="modalSettings" data-page-node-id="RAmFgqNgu1BuICJFh2h9Md">
+  <div class="modal modal-md" data-page-node-id="YbIZbDUplj8MDgN9mNTAOg">
+    <div class="modal-head" data-page-node-id="s2McDBz9xgrcRYPsf4uOgB"><h3 data-page-node-id="6AsM2TpqxA745m7y1Nyt9w">大模型配置</h3><button class="x" data-close="modalSettings" data-page-node-id="9NeetbBp75LbTg7k4RPTnI">×</button></div>
+    <div class="modal-body" data-page-node-id="j3gDaye4eYqFaG81HVe5ZW">
+      <div class="form-grid" data-page-node-id="38eHG3RDhwQCchl4abp7CX">
+        <div class="field" data-page-node-id="E3bWVk1L1I9MaAZW9SC8xz"><div class="label" data-page-node-id="upKeOGXRQ6BwYHxNHNOoC8">模型服务商</div>
+          <select id="cfgProvider" data-page-node-id="elh6RlRAvR2QLIUruDTWPM">
+            <option value="openai-compatible" data-page-node-id="gMkcT9kQrK6nyldOXG6Ukl">OpenAI-Compatible</option>
+            <option value="openai" data-page-node-id="saL2k5c0Tzg3T2B5uR3NiQ">OpenAI</option>
+            <option value="deepseek" data-page-node-id="XRHVpEWmH6rysPqSGv9YKQ">DeepSeek</option>
+            <option value="custom" data-page-node-id="Up5sSvo6E88ndrXjlBSgKh">自定义模型</option>
+          </select>
+        </div>
+        <div class="field" data-page-node-id="ETLadfYgBH6LVDvWYUJta4"><div class="label" data-page-node-id="nrWCGIfepDyZzwzgwtf9Vg">模型名称</div><input type="text" id="cfgModel" placeholder="gpt-4o-mini / deepseek-chat ..." data-page-node-id="GTFpRNDtCK85FO352SHGgM"></div>
+        <div class="field full" data-page-node-id="BYDzt9CnBtLNJqPSWsar2G"><div class="label" data-page-node-id="w6WCWBed0Xj4rJAKmyuXzb">API Base URL</div><input type="text" id="cfgBaseUrl" placeholder="https://api.example.com/v1" data-page-node-id="rGn2FYLMjx7HCuD23HGhjU"></div>
+        <div class="field full" data-page-node-id="psJsAPQP2UnfywZhIk7WSg"><div class="label" data-page-node-id="arXjPkZQl0wsklPNZW131W">API Key</div><input type="password" id="cfgApiKey" placeholder="****************" autocomplete="off" data-page-node-id="2ULWm8Hv6ylUnoAFCoi3pd"></div>
+        <div class="field" data-page-node-id="icgw0WEA52lzNvUrZCqCsh"><div class="label" data-page-node-id="dh7PEG5ENyizEX85yzZH7H">Temperature（0 - 1）</div><input type="number" id="cfgTemp" min="0" max="1" step="0.1" value="0.7" data-page-node-id="5OHaSuJ3En8mHZxdNRjtBW"></div>
+        <div class="field" data-page-node-id="qMVsOWdJAqvP0L752wkerC"><div class="label" data-page-node-id="LLWH4wzZAsDAVqPFP5kHGB">Max Tokens（可选）</div><input type="number" id="cfgMaxTokens" min="256" step="256" placeholder="留空使用默认" data-page-node-id="haDzyZAxFg8DWGFaEBCyMV"></div>
+        <div class="field"><div class="label">质量门阈值 <span class="opt">（50-100，默认 85，低于此分触发自动修正）</span></div><input type="number" id="cfgQualityGate" min="50" max="100" step="1" placeholder="85"></div>
+        <div class="field"><div class="label">回收站保留期 <span class="opt">（删除的 PRD 保留期满后自动清除）</span></div>
+          <select id="cfgTrashRetention">
+            <option value="7">7 天</option>
+            <option value="30" selected>30 天</option>
+            <option value="0">永久保留</option>
+          </select>
+        </div>
+      </div>
+      <div class="test-result" id="testResult" data-page-node-id="XintRMyll55vXcIQBSjUjY"></div>
+      <div class="sec-note" id="proxyState" data-page-node-id="LXJEfgrzS0VzZS3FSYhOHf">本地代理服务：检测中...</div>
+      <div class="sec-note" data-page-node-id="1WHSofRYaj6AcXmYojvxlg">· API Key 仅保存在本机浏览器 localStorage 中，以密码形式显示，不会出现在导出的 PRD 或页面明文中。<br data-page-node-id="GhPPenklWBA83KfVYXDmQ5">· 若直连失败（浏览器跨域 CORS 限制），双击本目录下的「启动应用.bat」启动本地服务，通过 <b data-page-node-id="7JP9QGhNDu5dEhBJCDJIw3">http://localhost:8787</b> 打开即可，应用会自动改走本地代理，无需改任何配置。<br data-page-node-id="wtxFqBFNE2SXCqIx4B3usG">· OpenAI 与 DeepSeek 官方接口支持浏览器直连；部分中转/自建网关不支持，请使用本地代理方式。</div>
+    </div>
+    <div class="modal-foot" data-page-node-id="wu1hbiYcPE3s25N5tn90sB">
+      <button class="btn" id="btnTest" data-page-node-id="oD60XyF4u6sD9jmeriIhet">测试连接</button>
+      <div class="spacer" style="flex:1" data-page-node-id="TTQlhJCqjS3x3PIGoAJUih"></div>
+      <button class="btn ghost" data-close="modalSettings" data-page-node-id="f2fHz7pSoqSRpZCzH9OOw1">取消</button>
+      <button class="btn primary" id="btnSaveCfg" data-page-node-id="YOwLnwHKqBiBNt1GgOQWNG">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- 历史记录弹窗 -->
+<div class="modal-mask" id="modalHistory" data-page-node-id="bMz70gfruWRSSsHZyGBDsm">
+  <div class="modal modal-lg" data-page-node-id="Xn4uxtlwEADgVl3l6SDx72">
+    <div class="modal-head" data-page-node-id="cJbPlk2vUKDrnxCsA1Jsfq"><h3 data-page-node-id="kzl15oO2gxt3snkj9kHdFo">历史 PRD</h3><button class="x" data-close="modalHistory" data-page-node-id="84k7YQY61K0xAMFRv7zRcn">×</button></div>
+    <div class="modal-body" id="historyBody" data-page-node-id="v5bWvkfDgFjeuor1OoG0Pa"></div>
+  </div>
+</div>
+
+<!-- 回收站弹窗 -->
+<div class="modal-mask" id="modalTrash">
+  <div class="modal modal-lg">
+    <div class="modal-head"><h3>♻ 回收站</h3><button class="x" data-close="modalTrash">×</button></div>
+    <div class="modal-body" id="trashBody"></div>
+  </div>
+</div>
+
+<!-- 确认弹窗（重新生成 / 删除） -->
+<div class="modal-mask" id="modalConfirm" data-page-node-id="83DQUwel1XvPZkeT7r6wft">
+  <div class="modal modal-sm" data-page-node-id="NiodiyEKIK4M6okEwKKqwD">
+    <div class="modal-head" data-page-node-id="oOaRXfLmaqpBzgJDF9TmsD"><h3 id="confirmTitle" data-page-node-id="v2638Jkj9Q10c2A7RVqgHa">确认操作</h3><button class="x" data-close="modalConfirm" data-page-node-id="VGkbECKoODNsZMlkXe2NA9">×</button></div>
+    <div class="modal-body" id="confirmMsg" data-page-node-id="0oEWARjbxQDVpblzdsaOSk">是否重新生成当前 PRD？</div>
+    <div class="modal-foot" id="confirmFoot" style="justify-content:center" data-page-node-id="pMqWZB5AdOFpZ8fnzx6JcY"></div>
+  </div>
+</div>
+
+<!-- 质量报告弹窗（Phase 2） -->
+<div class="modal-mask" id="modalQuality" data-page-node-id="6UAtz0sSo1MS9RrsfmH2wX">
+  <div class="modal modal-lg" data-page-node-id="2mbcx2PYomWRr3sZlVUzYU">
+    <div class="modal-head" data-page-node-id="YwEBxfrgQ7MCKyOfHo7Y76"><h3 data-page-node-id="4pF4WWeCqEBHTT7ps3OOmr">AI 质量检查报告</h3><button class="x" data-close="modalQuality" data-page-node-id="8zBtAB6gYsMgvQ61I0WUyj">×</button></div>
+    <div class="modal-body" id="qrBody" data-page-node-id="hnC1BFRheKL2V2wLp65HNi"></div>
+  </div>
+</div>
+
+<!-- 模板符合度检查弹窗 -->
+<div class="modal-mask" id="modalCompliance">
+  <div class="modal modal-lg">
+    <div class="modal-head"><h3>模板符合度检查</h3><button class="x" data-close="modalCompliance">×</button></div>
+    <div class="modal-body" id="complianceBody"></div>
+  </div>
+</div>
+
+<!-- 生成依据弹窗（Phase 2） -->
+<div class="modal-mask" id="modalBasis" data-page-node-id="nzouExq4hu4vCCBOw4cy3F">
+  <div class="modal modal-md" data-page-node-id="hDLWmRyI1UkRIn3tiSLi3q">
+    <div class="modal-head" data-page-node-id="3K9ka70DjxSa5yI4lSBFb8"><h3 data-page-node-id="3MBCLQfDqNl6WWpUTQJFJC">AI 生成依据</h3><button class="x" data-close="modalBasis" data-page-node-id="VVrxKINiJE7SjnDpntovrv">×</button></div>
+    <div class="modal-body" id="basisBody" data-page-node-id="Gx7Pq8O0jr5L9NvhGwf4do"></div>
+  </div>
+</div>
+
+<!-- 文档查看弹窗（Phase 2） -->
+<div class="modal-mask" id="modalDocView" data-page-node-id="W83RZ4By4DJhnnGdcXuTKU">
+  <div class="modal modal-lg" data-page-node-id="KMqB9Ca944RAfFRHNn5CVB">
+    <div class="modal-head" data-page-node-id="mABh4Y9Nns3AU3UdoCXB25"><h3 id="docViewTitle" data-page-node-id="SObuI2MC3O2FIiM6pVg4yC">文档内容</h3><button class="x" data-close="modalDocView" data-page-node-id="JMiflqeUF3egdXakL0dJk7">×</button></div>
+    <div class="modal-body" id="docViewBody" data-page-node-id="7E8HTgCtIXTYvTXmL75V6u"></div>
+  </div>
+</div>
+
+<div id="printArea" style="display:none" data-page-node-id="reXDkfXkMZHY0jfnxG6cSt"></div>
+<div id="toasts" data-page-node-id="AjyLYXtSQgf60Hhg7qHdZc"></div>
+
+<script src="templates-enterprise.js?v=20260909a"></script>
+<script src="kb.js?v=20260910d"></script>
+<script src="app.js?v=20260910j"></script>
+</body>
+</html>

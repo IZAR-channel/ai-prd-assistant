@@ -1,0 +1,17 @@
+# 依赖（clone 后执行 npm install 重建）
+node_modules/
+
+# 运行时产物
+output/
+tmp/
+*.log
+
+# 编辑器 / 系统
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# 本地导出与临时状态
+.e2e-kb-state.json
+*.tmp

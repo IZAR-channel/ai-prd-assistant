@@ -1,0 +1,14 @@
+{
+  "name": "ai-prd-assistant",
+  "version": "1.0.0",
+  "private": true,
+  "description": "AI PRD 助手：AI 自动分析产品需求并生成结构化 PRD（立项报告/PRD 模板，支持企业规范）",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "pdf-parse": "^2.4.5",
+    "word-extractor": "^1.0.4"
+  }
+}
